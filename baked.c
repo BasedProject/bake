@@ -47,6 +47,29 @@
 
 static char * g_filename, * g_short, * g_all;
 
+static char *
+map(const char * fn, size_t * len)
+{
+  struct stat s;
+  int fd;
+  char * addr = NULL;
+  fd = open(fn, O_RDONLY);
+  if (fd != -1)
+  {
+    if (!fstat(fd,&s)
+        &&   s.st_mode & S_IFREG
+        &&   s.st_size)
+    {
+      *len = s.st_size;
+      addr = mmap(NULL, s.st_size, PROT_READ, MAP_SHARED, fd, 0);
+      if (addr == MAP_FAILED)
+      { addr = NULL; }
+    }
+    close(fd);
+  }
+  return addr;
+}
+
 static const char *
 find(const char * x, const char * buf, const size_t max, const size_t min)
 {
@@ -60,75 +83,56 @@ find(const char * x, const char * buf, const size_t max, const size_t min)
 }
 
 static char *
-find_region(const char * fn)
+find_region(char * addr, size_t len)
 {
-  struct stat s;
-  int fd;
   char * buf = NULL;
-
-  fd = open(fn, O_RDONLY);
-
-  if (fd != -1)
-  {
-    if (!fstat(fd,&s)
-        &&   s.st_mode & S_IFREG
-        &&   s.st_size)
-    {
-      const char * start, * stop;
-      char * addr;
-      addr = mmap(NULL, s.st_size, PROT_READ, MAP_SHARED, fd, 0);
-      if (addr != MAP_FAILED)
-      {
-        start = find(START, addr, s.st_size, strlen(START));
+  const char * start, * stop;
+  start = find(START, addr, len, strlen(START));
 #ifdef OTHER_START
-        if (!start)
-        {
-          start = find(OTHER_START, addr, s.st_size, strlen(OTHER_START));
-          start = (const char *) /* DON'T QUESTION IT */
-                 ((ptrdiff_t) (start - strlen(START) + strlen(OTHER_START)) * (start != 0));
-        }
+  if (!start)
+  {
+    start = find(OTHER_START, addr, len, strlen(OTHER_START));
+    start = (const char *) /* DON'T QUESTION IT */
+      ((ptrdiff_t) (start - strlen(START) + strlen(OTHER_START)) * (start != 0));
+  }
 #endif /* OTHER_START */
-        if (start)
-        {
-          start += strlen(START);
+  if (start)
+  {
+    start += strlen(START);
 #ifdef REQUIRE_SPACE
-          if (!isspace(*start))
-          {
-            fprintf(stderr, "ERROR: Found start without suffix spacing.\n");
-            return NULL;
-          }
+    if (!isspace(*start))
+    {
+      fprintf(stderr, "ERROR: Found start without suffix spacing.\n");
+      return NULL;
+    }
 #endif
-          stop = find(STOP, start, s.st_size - (start - addr), strlen(STOP));
-          if (!stop)
-          {
-            stop = start;
-            while (*stop && *stop != '\n')
-            {
-              if (stop[0] == '\\' && stop[1] == '\n')
-              { stop += 2; }
-              ++stop;
-            }
-          }
-#ifdef REQUIRE_SPACE
-          else
-          {
-            if (!isspace(*(stop - 1)))
-            {
-              fprintf(stderr, "ERROR: Found stop without prefixing spacing.\n");
-              return NULL;
-            }
-          }
-#endif
-          if (stop)
-          { buf = strndup(start, (stop - addr) - (start - addr)); }
-        }
-        munmap(addr, s.st_size);
+    stop = find(STOP, start, len - (start - addr), strlen(STOP));
+    if (!stop)
+    {
+      stop = start;
+      while (*stop && *stop != '\n')
+      {
+        if (stop[0] == '\\' && stop[1] == '\n')
+        { stop += 2; }
+        ++stop;
       }
     }
-    close(fd);
+#ifdef REQUIRE_SPACE
+    else
+    {
+      if (!isspace(*(stop - 1)))
+      {
+        fprintf(stderr, "ERROR: Found stop without prefixing spacing.\n");
+        return NULL;
+      }
+    }
+#endif
+    if (stop)
+    { buf = strndup(start, (stop - addr) - (start - addr)); }
   }
   return buf;
 }
+
 
 static void
 swap(char * a, char * b)
@@ -299,7 +303,8 @@ int
 main(int argc, char ** argv)
 {
   int ret = 0;
-  char * buf;
+  char * buf = NULL, * addr;
+  size_t len;
   assert(setlocale(LC_ALL, "C"));
 
   if (argc < 2
@@ -318,7 +323,12 @@ main(int argc, char ** argv)
     { goto help; }
   }
 
-  buf = find_region(g_filename);
+  if ((addr = map(g_filename,  &len)))
+  {
+    buf = find_region(addr, len);
+    munmap(addr, len);
+  }
+
   if (!buf)
   {
     if (errno)
