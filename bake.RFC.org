@@ -1,9 +1,8 @@
 * Bake [Draft] RFC
 
-Drafting Date: 2026-12-22 through 2026-12-25
-Original Authors: Anon "agvxov" Anonymous, Emil "8e8m" Williams
+Drafting Date: 2026-12-22 through 2026-12-26
 
-Copyright 2026 Bake Authors
+Copyright 2026 Anon "agvxov" Anonymous, Emil "8e8m" Williams
 SPDX-License-Identifier: [[https://spdx.org/licenses/CC0-1.0.html][CC0-1.0]] (A.K.A. Public Domain)
 
 ** Introduction
