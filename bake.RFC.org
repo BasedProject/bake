@@ -124,7 +124,8 @@ All Bake specific lines MUST be prefixed with "<program-name>: "
 
 "bake: gcc -o prog.out prog.c"
 
-Bake MAY provide a line indicating the start of shell output:
+Bake MAY provide a line indicating the start of shell output,
+this is an exception to the general line prefix:
 "output:\n..."
 
 **** Return Value
@@ -289,10 +290,12 @@ most POSIXly correct.
 *** Environment Variables Passed To Shell
 
 All present environment variables are passed unaltered to the
-shell, except where specified below.
+shell, except as specified below:
 
 - BAKE_SELECT MUST NOT be provided to the shell environment.
 Justification: Bake MAY run Bake, thus carrying this is counterproductive.
+
+Bake unquestionably set the following:
 
 + FILE
   Provides the filename of the file that was specified on the
@@ -304,8 +307,7 @@ Justification: Bake MAY run Bake, thus carrying this is counterproductive.
     If no matching occurs or if BARE and FILE are the same, it
     results in no changes.
 
-+ Arguments are provided as would be in normal operation in your
-  given scripting facility.
+Arguments MUST be provided directly to the shell.
 
 *** Environment Variables From User
 
