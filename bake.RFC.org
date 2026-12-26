@@ -1,7 +1,9 @@
 * Bake [Draft] RFC
 
-Drafting Date: 2026-12-22 through 2026-12-25
-Original Authors: Anon "agvxov" Anonymous, Emil "8e8m" Williams
+Drafting Date: 2026-12-22 through 2026-12-26
+
+Copyright 2026 Anon "agvxov" Anonymous, Emil "8e8m" Williams
+SPDX-License-Identifier: [[https://spdx.org/licenses/CC0-1.0.html][CC0-1.0]] (A.K.A. Public Domain)
 
 ** Introduction
 
@@ -122,7 +124,8 @@ All Bake specific lines MUST be prefixed with "<program-name>: "
 
 "bake: gcc -o prog.out prog.c"
 
-Bake MAY provide a line indicating the start of shell output:
+Bake MAY provide a line indicating the start of shell output,
+this is an exception to the general line prefix:
 "output:\n..."
 
 **** Return Value
@@ -287,9 +290,12 @@ most POSIXly correct.
 *** Environment Variables Passed To Shell
 
 All present environment variables are passed unaltered to the
-shell, except where specified below.
+shell, except as specified below:
 
 - BAKE_SELECT MUST NOT be provided to the shell environment.
+Justification: Bake MAY run Bake, thus carrying this is counterproductive.
+
+Bake unquestionably sets the following:
 
 + FILE
   Provides the filename of the file that was specified on the
@@ -301,8 +307,7 @@ shell, except where specified below.
     If no matching occurs or if BARE and FILE are the same, it
     results in no changes.
 
-+ Arguments are provided as would be in normal operation in your
-  given scripting facility.
+Arguments MUST be provided directly to the shell.
 
 *** Environment Variables From User
 
