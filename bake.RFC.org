@@ -65,9 +65,7 @@ Produces an unredacted list of all @BAKE commands in a file.
 
 This SHOULD produce almost the same output as running Bake on
 an unselected file. MUST output to stdout. MUST NOT execute
-any relevant subcommand.
-
-^ XXX this part is confusing, subcommand sounds like it overwrites --help or something
+any Bake statement.
 
 ****** -n|--dry-run
 
@@ -187,87 +185,54 @@ directory, a file produces the directory of that file.
 
 *** @BAKE Declaration
 
-**** Rulebook
+**** @BAKE grammar
 
-Prelude:
-#+BEGIN_SRC
-<whitespace> =>
-  [^\S\n]*
-
-<gap> =>
-  [^\S\n]+
-
-# Split into <word> groups, then apply substitution mentioned below to each word.
-<word> =>
-  (?:"(?:\\.|[^"\\\n])*"|(?:\\\S|[^\s()"\\])+)
-#+END_SRC
-
-Variables:
-#+BEGIN_SRC
-<text> =>
-  ((?:[^+\n].*?)?)
-
-<multiline text> =>
-  ((.|\n)*?)
-
-<shell> =>
-  (<word>)
-
-<shell args> =>
-  ((?:<gap><word>)*)
-#+END_SRC
-
-Statements:
-#+BEGIN_SRC
-<bake statement> =>
-  @BAKE(?:\(<whitespace>(?:<shell><shell args><whitespace>)?\))?
-
-<monoline bake statement> =>
-  <bake statement><text>(?:@STOP.*)?(?:EOL|EOF)
-
-<multiline bake statement> =>
-  <bake statement>\+<multiline text>@STOP
-#+END_SRC
-
-***** Postcases
-
-In <shell>/<shell args> only:
-#+BEGIN_SRC
-# <word> relative. ^$ here refers to the individual begin/end positions.
-<remove real quotes>  => s/^"(.*)"$/\1/
-<remove escape marks> => s/\\(["\\()])/\1/g
-#+END_SRC
-
-Error Cases:
-#+BEGIN_SRC
-<unmatched paren>        => @BAKE(...EOL
-<unterminated multiline> => @BAKE...+<multiline text>EOF
-#+END_SRC
-
-Special Inferences:
-#+BEGIN_SRC
-<empty shell> => @BAKE() => @BAKE(/bin/sh)
-<normal bake> => @BAKE   => @BAKE(/bin/sh)
-#+END_SRC
-
-***** Example Statements
+The following BNF describes the validity of documents
+recognized by Bake.
 
 #+BEGIN_SRC
-@BAKEcc $FILE -o $BARE
-@BAKE(/bin/sh) cc $FILE -o $BARE
+document
+    : %empty
+    | document document-item
+    ;
 
-@BAKE+
-  cc $FILE -o $BARE.out
-@STOP
+document-item
+    : bake-statement
+    | ".+"
+    ;
 
-@BAKE(tclsh) exec cc $FILE -o $BARE.out
-#+END_SRC
+bake-statement
+    : bake-statement-short
+    | bake-statement-long
+    ;
 
-The following cases do nothing of importance, while still being valid statements.
-#+BEGIN_SRC
-@BAKE led by the End Of File.
-@BAKE+@STOP
-@BAKE@STOP
+bake-statement-short
+    : bake-head-short ".*\n"
+    ;
+
+bake-head-short
+    : "@BAKE" "[ \t\v]"
+    | "@BAKE" bake-head-shell-specification
+    ;
+
+bake-statement-long
+    : bake-head-long ".*" "@STOP"
+    ;
+
+bake-head-long
+    : "@BAKE+"
+    | "@BAKE" bake-head-shell-specification "+"
+    ;
+
+bake-head-shell-specification
+    : "(" bake-shell ")"
+    ;
+
+bake-shell
+    : %empty
+    | bake-shell c-like-hex-escape
+    | bake-shell "[^)]"
+    ;
 #+END_SRC
 
 **** Handling Instructions
@@ -289,10 +254,8 @@ That is, in effect:
 <shell> <shell args> <text transferred via file> [PASS-IN ARGUMENTS]
 #+END_SRC
 
-The pass-in may not be omitted from the program, however can
-be empty from the user-end.
-^^^
-XXX omitted from the program?
+The pass-in MUST be passed to the shell, however can be empty
+from the user-end.
 
 See "Transfer Mechanism" in "Ambiguous Behavior" for an overview
 on the portability and capability problem present.
@@ -320,11 +283,6 @@ Bake MAY use /dev/stdin, a file descriptor, or a temporary file
 as a transfer mechanism. A temporary file SHOULD be used, for
 two reasons: doesn't conflict with /dev/stdin, and this is the
 most POSIXly correct.
-^^^
-XXX the awk question i never really got to.
-so, awk does not support stdin, right?
-and therefor we do 'SHELL muh-tmp-file ARGS'
-is this correct?
 
 *** Environment Variables Passed To Shell
 
@@ -334,10 +292,8 @@ shell, except where specified below.
 - BAKE_SELECT MUST NOT be provided to the shell environment.
 
 + FILE
-  Provides the real dereferenced filename of the file that was
-  specified on the command line.
-  ^^^
-  XXX this does necessitate that its a full path, but it reads odd such that its not immediately obvious
+  Provides the filename of the file that was specified on the
+  command line.
 
 + BARE
   FILE with $1 of s/^([^.]+?)\..+$/$1/ as the result.
@@ -379,11 +335,7 @@ designed, then it could lead to a build session hanging and producing
 no valuable work.
 
 If there is no @BAKE in a given file, then it MUST be stated
-non-generically, that is, "There is no @BAKE command embedded
-in "<file argument>"."
-^^^
-XXX this reads like the statement is required verbatim
-or of it really is meant to be literal, then make that more explicit
+clearly.
 
 The purpose of BAKE_SELECT is to allow a default selection without
 the noise that our multistatement question makes per historical
