@@ -8,6 +8,8 @@
 # ---------------------------------------------------------
 # Figlet fonts used: Small, miniwi
 
+# XXX: symlinks
+
 HELLO_C = <<~C
     #include <stdio.h>
     signed main(void) {
@@ -66,6 +68,40 @@ class CMDTEST_cli < Cmdtest::Testcase
             stdout_equal ""
             stderr_equal ""
             exit_status 125
+        end
+    end
+
+    def test_no_arguments
+        cmd "bake" do
+            stdout_equal ""
+            stderr_not_equal ""
+            exit_status 125
+        end
+    end
+
+    def test_no_arguments_quiet
+        cmd "bake --quiet" do
+            stdout_equal ""
+            stderr_equal ""
+            exit_status 125
+        end
+    end
+
+    def test_stdin_rejected
+        cmd "bake -" do
+            stdout_equal ""
+            stderr_not_equal ""
+            exit_status 125
+        end
+    end
+
+    # Options after the filename are not picked up by bake
+    def test_options_after_filename_are_arguments
+        create_file "bake.bake", "@BAKE touch science\n"
+        cmd "bake bake.bake -n" do
+            created_files "science"
+            ignore_stdout_stderr
+            exit_zero
         end
     end
 end
@@ -324,6 +360,38 @@ class CMDTEST_multiple_statments < Cmdtest::Testcase
             exit_zero
         end
     end
+
+   def test_select_out_of_range
+        cmd "bake --select 5 multi.bake" do
+            stdout_equal ""
+            stderr_not_equal ""
+            exit_status 125
+        end
+    end
+
+    def test_select_non_numeric
+        cmd "bake --select abc multi.bake" do
+            stdout_equal ""
+            stderr_not_equal ""
+            exit_status 125
+        end
+    end
+
+    def test_select_negative_out_of_range
+        cmd "bake --select -4 multi.bake" do
+            stdout_equal ""
+            stderr_not_equal ""
+            exit_status 125
+        end
+    end
+
+    def test_select_plus_sign
+        cmd "bake --select +2 multi.bake" do
+            stdout_equal "2\n"
+            ignore_stdout_stderr
+            exit_zero
+        end
+    end
 end
 
 # ▄▖  ▘▗   ▄▖   ▌
@@ -376,6 +444,15 @@ end
 class CMDTEST_parsing_edgecases < Cmdtest::Testcase
     def setup
         import_file "bake", "bake"
+    end
+
+    def test_no_statements
+        create_file "none.bake", "no statements here\n"
+        cmd "bake none.bake" do
+            exit_status 125
+            stdout_equal ""
+            stderr_not_equal ""
+        end
     end
 
     def test_unterminated_multiline
@@ -477,6 +554,33 @@ class CMDTEST_misc_behaviour < Cmdtest::Testcase
         import_file "bake", "bake"
     end
 
+    def test_missing_file
+        cmd "bake missing.bake" do
+            stdout_equal ""
+            stderr_not_equal ""
+            exit_status 125
+        end
+    end
+
+    def test_directory_argument
+        create_file "adir/placeholder", "x\n"
+        cmd "bake adir" do
+            stdout_equal ""
+            stderr_not_equal ""
+            exit_status 125
+        end
+    end
+
+    def test_dry_run_runs_nothing
+        create_file "bake.bake", "@BAKE touch dry-ran\n"
+        cmd "bake -n bake.bake" do
+            created_files []
+            stdout_equal ""
+            ignore_stdout_stderr
+            exit_zero
+        end
+    end
+
     # Bake chdirs to the file's directory before running the shell.
     def test_chdir
         create_file "my-dir/bake.bake", "@BAKE echo $PWD\n"
@@ -494,6 +598,43 @@ class CMDTEST_misc_behaviour < Cmdtest::Testcase
             stdout_equal "bake.bake bake\n"
             ignore_stdout_stderr
             exit_zero
+        end
+    end
+
+    def test_double_dash_allows_dash_filename
+        create_file "-dash.bake", "@BAKE echo dash\n"
+        cmd "bake -- -dash.bake" do
+            stdout_equal "dash\n"
+            ignore_stdout_stderr
+            exit_zero
+        end
+    end
+
+    def test_no_extension_bare
+        create_file "noext", "@BAKE echo $BARE\n"
+        cmd "bake noext" do
+            stdout_equal "noext\n"
+            ignore_stdout_stderr
+            exit_zero
+        end
+    end
+
+    # $BARE strips all extensions, not just the last one.
+    def test_bare_strips_all_extensions
+        create_file "my.file.bake", "@BAKE echo $BARE\n"
+        cmd "bake my.file.bake" do
+            exit_zero
+            stdout_equal "my\n"
+            ignore_stdout_stderr
+        end
+    end
+
+    def test_bakegcc_is_not_a_statement
+        create_file "bake.bake", "@BAKEgcc -o x.out x.c\n"
+        cmd "bake bake.bake" do
+            stdout_equal ""
+            stderr_not_equal ""
+            exit_status 125
         end
     end
 end
