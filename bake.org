@@ -1,0 +1,429 @@
+* Bake [Draft] RFC
+
+Drafting Date: 2026-12-22 through 2026-12-25
+Original Authors: Anon "agvxov" Anonymous, Emil "8e8m" Williams
+
+** Introduction
+
+This document defines the behavior of the Bake(1) tool.
+
+Bake is a script inlining tool with the primary purpose of unifying
+compilation and runners into the programs that use them.
+
+Herein, the name Bake will mean to refer to any program that
+implements the Bake RFC.
+
+*** Goals
+
+This document covers exactly how Bake must be implemented as a long
+standing document that should update all existing usage.
+
+Existing Bake statements should be easily fixed.
+
+See "Fundamental Changes From The Original."
+
+Any omniscient individual should be able to produce a valid
+implementation and have it work for all cases defined below.
+
+*** Advisory
+
+We advise against additional features primarily for the case
+of intercompatibility.  We advise switching to another system if
+the features as-is do not meet your more expansive needs.
+
+** Definition
+
+*** I/O
+
+Bake SHOULD assume UTF-8 and Unix Line Endings in all text read
+and processed.
+
+**** Comparable Interfaces
+
+The Input/Output schema MAY be excempt from prior clauses depending
+on the paradigms present elsewhere. As long as the core ideas are ferried.
+
+The Command Line Parsing definition is designed to show the and
+core ideas of what data is presentable, and provide a clear and
+consistent UNIX implementation.
+
+However, not every system depends on this kind of command line,
+and a Bake implementation MAY comply with alternative norms and
+standards, however: they MUST ensure critical user data is providable
+and options are handled by some means.
+
+***** Options Specification
+
+****** -h|--help
+
+MUST terminate Bake with 0 immediately after printing a helpful
+message to stdout.
+
+****** -l|--list
+
+Produces an unredacted list of all @BAKE commands in a file.
+
+This SHOULD produce almost the same output as running Bake on
+an unselected file. MUST output to stdout. MUST NOT execute
+any relevant subcommand.
+
+^ XXX this part is confusing, subcommand sounds like it overwrites --help or something
+
+****** -n|--dry-run
+
+MUST NOT execute a shell, Bake will otherwise proceed normally
+and return 0 if nothing is wrong.
+
+****** -q|--quiet
+
+Bake MUST NOT produce any stderr output from itself.
+
+Justification: if the user requires the merged output of just
+the shell, then Bake fundamentally gets in the way as there
+is no common shell-wise way to separate the file descriptors
+per subprocess.
+
+This ceases to meaningfully apply when -h|--help or -l|--list
+are used and MAY be ignored.
+
+****** -s|--select <n>
+
+See "Selection."
+
+Sets the environment BAKE_SELECT to <n> with priority.
+
+MAY allow Bake to completely ignore the real BAKE_SELECT, for
+simplicity.
+
+****** --
+
+The well-known option terminator.
+MUST stop parsing options after itself.
+
+****** -
+
+This is not a command line option, but a well-known special program
+embedded alias for /dev/stdin.
+
+Again, -- does NOT prevent its recognition in the general sense.
+
+See "Known-Size File Assumed" in "Ambiguous Behavior"
+
+This has no expectation to be implemented, or not to be implemented
+per it being fundamentally undefined.
+
+**** Bake-Specific Output
+
+Bake-specific output, that being all output excluding subshell
+output, MUST be stderr, except for -h|--help & -l|--list type
+occurrences.
+
+See -q|--quiet in command line arguments.
+
+All Bake specific lines MUST be prefixed with "<program-name>: "
+
+"bake: gcc -o prog.out prog.c"
+
+Bake MAY provide a line indicating the start of shell output:
+"output:\n..."
+
+**** Return Value
+
+Bake SHOULD NOT return values below 125 for Bake-specific issue.
+Bake SHOULD return 125 for any generic error.
+
+Bake MUST return the shell's return value if the shell is legitimately
+ran.
+
+|-----------+-------------------------------------|
+| Exit Code | Usage                               |
+|-----------+-------------------------------------|
+|     0-125 | General Program Use.                |
+|       126 | POSIX. Found but not executable.    |
+|       127 | POSIX. Command not found.           |
+|  128-255+ | POSIX. Reserved for signals.        |
+|       255 | Usually similar to 1 per return -1; |
+|-----------+-------------------------------------|
+
+The above MAY be used where applicable for the shell.
+
+**** Command Line Parsing
+
+BEWARE, This uses both [--notational optional scripts] and [a-z] one-of-these-characters regex:
+#+BEGIN_SRC
+bake [[-hlnqs <N>] [[-h|--help] [-l|--list] [-n|--dry-run] [-q|--quiet] [(-s ?<n>|--select[= ]<n>)]]] \
+     [--] <FILENAME> [PASS-IN ARGUMENTS ...]
+#+END_SRC
+
+These options MAY be parsed before changing directory to the
+file's root.
+
+The above was written to illustrate the command line parsing
+and degree of flexibility expected. Order matters, the first
+optional block MUST always precede the option terminator and
+filename. The user-provided FILENAME MUST be handled strictly
+by the operating system.
+
+*** File Hierarchy Position
+
+A critical feature of Bake is that it changes the execution directory
+for its process from wherever Bake was invoked, to where the
+file opened is.  This path change MUST be the real, resolved
+path.
+
+This MUST occur sometime before any file parsing is done.
+
+An example of this idea in Bourne Shell:
+
+#+BEGIN_SRC sh
+  p="$(realpath "/path/to/a/file/or/directory")"
+  [ -d "$p" ]        \
+  && echo    -- "$p" \
+  || dirname -- "$p"
+#+END_SRC
+
+Bake MUST first resolve symlinks, a directory produces that same
+directory, a file produces the directory of that file.
+
+*** @BAKE Declaration
+
+**** Rulebook
+
+Prelude:
+#+BEGIN_SRC
+<whitespace> =>
+  [^\S\n]*
+
+<gap> =>
+  [^\S\n]+
+
+# Split into <word> groups, then apply substitution mentioned below to each word.
+<word> =>
+  (?:"(?:\\.|[^"\\\n])*"|(?:\\\S|[^\s()"\\])+)
+#+END_SRC
+
+Variables:
+#+BEGIN_SRC
+<text> =>
+  ((?:[^+\n].*?)?)
+
+<multiline text> =>
+  ((.|\n)*?)
+
+<shell> =>
+  (<word>)
+
+<shell args> =>
+  ((?:<gap><word>)*)
+#+END_SRC
+
+Statements:
+#+BEGIN_SRC
+<bake statement> =>
+  @BAKE(?:\(<whitespace>(?:<shell><shell args><whitespace>)?\))?
+
+<monoline bake statement> =>
+  <bake statement><text>(?:@STOP.*)?(?:EOL|EOF)
+
+<multiline bake statement> =>
+  <bake statement>\+<multiline text>@STOP
+#+END_SRC
+
+***** Postcases
+
+In <shell>/<shell args> only:
+#+BEGIN_SRC
+# <word> relative. ^$ here refers to the individual begin/end positions.
+<remove real quotes>  => s/^"(.*)"$/\1/
+<remove escape marks> => s/\\(["\\()])/\1/g
+#+END_SRC
+
+Error Cases:
+#+BEGIN_SRC
+<unmatched paren>        => @BAKE(...EOL
+<unterminated multiline> => @BAKE...+<multiline text>EOF
+#+END_SRC
+
+Special Inferences:
+#+BEGIN_SRC
+<empty shell> => @BAKE() => @BAKE(/bin/sh)
+<normal bake> => @BAKE   => @BAKE(/bin/sh)
+#+END_SRC
+
+***** Example Statements
+
+#+BEGIN_SRC
+@BAKEcc $FILE -o $BARE
+@BAKE(/bin/sh) cc $FILE -o $BARE
+
+@BAKE+
+  cc $FILE -o $BARE.out
+@STOP
+
+@BAKE(tclsh) exec cc $FILE -o $BARE.out
+#+END_SRC
+
+The following cases do nothing of importance, while still being valid statements.
+#+BEGIN_SRC
+@BAKE led by the End Of File.
+@BAKE+@STOP
+@BAKE@STOP
+#+END_SRC
+
+**** Handling Instructions
+
+Bake MUST search all nonoverlapping positions in a file for statements.
+
+The <shell>, if not specified for a particular Bake statement
+will be "/bin/sh". <shell args> may be empty and should always
+be assumed to be empty unless specified.
+
+The <text> can be empty, and this may produce a warning.
+
+Bake MUST pass the shell the entire unredacted contents of the
+<text> capture group to the <shell>, either by a file or a pipe.
+
+That is, in effect:
+
+#+BEGIN_SRC
+<shell> <shell args> <text transferred via file> [PASS-IN ARGUMENTS]
+#+END_SRC
+
+The pass-in may not be omitted from the program, however can
+be empty from the user-end.
+^^^
+XXX omitted from the program?
+
+See "Transfer Mechanism" in "Ambiguous Behavior" for an overview
+on the portability and capability problem present.
+
+The selected shell will be evaluated with execvp or equivalent
+call, the important behavior being the implicit searchpath being
+generally matching to execvp. To specify, that would be general
+relative paths, absolute paths, and PATH selected executables.
+
+If there is exactly one @BAKE statement in a file, it may be
+evaluated without question. See "Selection."
+
+***** Ambiguous Behavior
+
+****** Known-Size File Assumed
+
+Bake SHOULD be able to obtain the file length of the input file.
+If the user supplies something that has an unknown length, such
+as a stream, the case is undefined and implementation defined.
+Bake MAY flag such and stop, or MAY support streaming explicitly.
+
+****** Transfer Mechanism
+
+Bake MAY use /dev/stdin, a file descriptor, or a temporary file
+as a transfer mechanism. A temporary file SHOULD be used, for
+two reasons: doesn't conflict with /dev/stdin, and this is the
+most POSIXly correct.
+^^^
+XXX the awk question i never really got to.
+so, awk does not support stdin, right?
+and therefor we do 'SHELL muh-tmp-file ARGS'
+is this correct?
+
+*** Environment Variables Passed To Shell
+
+All present environment variables are passed unaltered to the
+shell, except where specified below.
+
+- BAKE_SELECT MUST NOT be provided to the shell environment.
+
++ FILE
+  Provides the real dereferenced filename of the file that was
+  specified on the command line.
+  ^^^
+  XXX this does necessitate that its a full path, but it reads odd such that its not immediately obvious
+
++ BARE
+  FILE with $1 of s/^([^.]+?)\..+$/$1/ as the result.
+  SPECIAL NOTICE:
+    If no matching occurs or if BARE and FILE are the same, it
+    results in no changes.
+
++ Arguments are provided as would be in normal operation in your
+  given scripting facility.
+
+*** Environment Variables From User
+
+- the NO_COLOR standard per <https://no-color.org/>
+- BAKE_SELECT. See 'Selection.'
+
+*** Selection
+
+- BAKE_SELECT sets a first-guess for selection.
+  + Any positive integer SHOULD be supported.
+    MUST support 1.
+  + Any negative integer SHOULD match starting from the end.
+    MAY only support -1.
+  + 0 is nonvalid and SHOULD produce an error.
+  + Any other content besides empty, MUST produce an error
+    stating such.
+
+An out of range value MUST report such an error.
+
+A BAKE_SELECT MUST be treated such that the Nth @BAKE will be
+found and executed. Bake MUST request a selection via -s or
+BAKE_SELECT if there is more than one @BAKE statement present
+in a file.
+
+This request SHOULD NOT be interactive, because: If a program
+packaged with Bake as the build system adds a secondary @BAKE
+statement, then we have to fail per the lack of a selection in
+the build script. If such an interactive mechanism is not carefully
+designed, then it could lead to a build session hanging and producing
+no valuable work.
+
+If there is no @BAKE in a given file, then it MUST be stated
+non-generically, that is, "There is no @BAKE command embedded
+in "<file argument>"."
+^^^
+XXX this reads like the statement is required verbatim
+or of it really is meant to be literal, then make that more explicit
+
+The purpose of BAKE_SELECT is to allow a default selection without
+the noise that our multistatement question makes per historical
+behavior.
+
+* History
+
+Bake is a successor to a tool drafted by Anon "agvxov" Anonymous
+under the name of "eMake" a long time ago.
+
+Bake was created on 2024-03-02 and has been directly related
+to the downfall of America.
+
+** Fundamental Changes From The Original
+
+This is a revisal, hence has a lot of genetic scrambling compared to the old version.
+Do know, that the old version was scary and very pointy:
+
+Dropping of olden $* $@ $+.
+  - If you can guess what fundamental expansion they refer to,
+    consider professional gambling.
+
+@SHORT[:N] => BARE
+  - Functionality changed, in prior this would s/\..+$// N times
+    with systemic error on failure.
+  - Now simplified to s/^([^.]+?)\..+$/$1/.
+
+@MACRO => ENV_VARS
+  - Beneficial in program-simplicity.
+  - This is the most impactful change of this standard.
+
+@RECUR.*
+  - Overdesign, Bake is not a recursive build system.
+
+@LINE
+  - Useful in niche cases, not needed strictly.
+
+@CC
+  + Dropped due to missing clarity, easily converted despite
+    different argument design, likely not useful in usages.
+
+-x|--expunge
+  - Overdesign, solves an invented problem.

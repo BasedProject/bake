@@ -311,7 +311,7 @@ start:
   /* setup pipe and output */
 
   if (run) {
-    g_pipe = pipeopen("/bin/sh -e /dev/stdin", "w");
+    g_pipe = pipeopen("/bin/sh", "w");
   }
   if (g_rm) {
     g_restore = stderr2;

@@ -1,0 +1,49 @@
+* Bake Reference Implementation
+
+Runs embedded scripts.
+./install.sh (try --help)
+
+Gentoo: dev-build/bake from the [[https://github.com/8e8m/bake][emillionaire]] overlay
+
+For comprehensive information, read the manpage, bake(1).
+man ./bake.1 also works.
+
+Contact: [[mailto:emil@chud.cyou][Emil Williams <emil@chud.cyou>]]
+
+** Nearest Draft Location
+
+See [[file:bake.org][./bake.org]] for the current draft of Standardized Bake.
+Bake was first standardized on 2026-12-25.
+
+Anything that passes our testsuite should be deemed a valid
+implementation of Bake's current draft:
+
+#+BEGIN_SRC
+./bake.test /path/to/bake
+#+END_SRC
+
+** Draft Implementations
+
+|------+----------+--------------|
+| File | Language | Orig. Author |
+|------+----------+--------------|
+|      | Awk      | Egor         |
+|      | Flex     | Emil         |
+|      | Elisp    | Emil         |
+|      | Perl     | agvxov       |
+|      | Shell    | agvxov       |
+|------+----------+--------------|
+
+the Flex implementation is the canonical by-default implementation.
+
+** Licensing
+
+All Sources unless otherwise specified are licensed under the
+GPL-3.0-only.  No warranty.  (Copy found in ./GPL-3.0-only)
+
+** TL;DR
+
+It's basically:
+#!/usr/bin/env sh
+sed 1,2d "$0" | cc -x c - -o "${0%.*}"; return
+If you really think about it.
