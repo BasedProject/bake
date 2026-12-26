@@ -295,7 +295,7 @@ shell, except as specified below:
 - BAKE_SELECT MUST NOT be provided to the shell environment.
 Justification: Bake MAY run Bake, thus carrying this is counterproductive.
 
-Bake unquestionably set the following:
+Bake unquestionably sets the following:
 
 + FILE
   Provides the filename of the file that was specified on the
