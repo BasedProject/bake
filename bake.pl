@@ -230,11 +230,12 @@ sub execute_bake_statement($dry_run, $shell, $command, $environment, @pass_in) {
     close $fh            or bake_fail("cannot write temporary file: $!");
 
     local %ENV = %{$environment};
-    my $rc = system($shell, $tmp, @pass_in);
+    my @shell_argv = split ' ', $shell;
+    my $rc = system(@shell_argv, $tmp, @pass_in);
 
     if ($rc == -1) {
         my $err = $!;
-        bake_say("cannot run '$shell': $err");
+        bake_say("cannot run '$shell_argv[0]': $err");
         return $not_found_exit_code      if $err == ENOENT;
         return $not_executable_exit_code if $err == EACCES;
         return $fail_exit_code;

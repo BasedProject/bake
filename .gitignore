@@ -1,3 +1,4 @@
 bake
 bake-dbg
 lex.yy.c
+tmp-cmdtest-*
