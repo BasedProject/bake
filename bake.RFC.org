@@ -63,11 +63,12 @@ message to stdout.
 
 ****** -l|--list
 
-Produces an unredacted list of all @BAKE commands in a file.
+Produces the list of all @BAKE statements in a file. When BAKE_SELECT
+is also provided, Bake MAY produce just only that statement.
 
-This SHOULD produce almost the same output as running Bake on
-an unselected file. MUST output to stdout. MUST NOT execute
-any Bake statement.
+MUST output to stdout. MUST NOT execute any Bake statement. This
+SHOULD produce similar output as running Bake on an file with
+multiple statement with no particular selection.
 
 ****** -n|--dry-run
 
