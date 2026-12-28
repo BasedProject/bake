@@ -42,17 +42,13 @@ and processed.
 
 **** Comparable Interfaces
 
-The Input/Output schema MAY be excempt from prior clauses depending
-on the paradigms present elsewhere. As long as the core ideas are ferried.
+The Input/Output schema does not require "you must use this name
+for this option," however you MUST provide "this kind of input,
+output, and option, where it MAY be applicable."
 
 The Command Line Parsing definition is designed to show the and
-core ideas of what data is presentable, and provide a clear and
-consistent UNIX implementation.
-
-However, not every system depends on this kind of command line,
-and a Bake implementation MAY comply with alternative norms and
-standards, however: they MUST ensure critical user data is providable
-and options are handled by some means.
+core ideas of what data is presentable, and SHOULD be used a
+clear and consistent UNIX-wise definition.
 
 ***** Options Specification
 
