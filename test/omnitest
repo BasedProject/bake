@@ -1,5 +1,31 @@
 #!/bin/sh
-set -e
-muh=$1
-./cloud9 "$muh"
-./cloud8 "$muh"
+
+cleanup() {
+    # Kill all direct children recursively
+    for pid in $(ps -e -o pid= -o ppid= | awk -v p=$$ '$2==p{print $1}'); do
+        kill "$pid" 2>/dev/null
+    done
+}
+trap cleanup EXIT
+
+muh="${1:-$PWD/bake}"
+
+SD="$(dirname "$0")"
+
+echo "::(bake must be in your current directory for some tests to work)::"
+echo "::All Tests ran at once, wait for UP TO 1 minute::"
+
+testicular () {
+  # cmdtest shown to maybe stall sometimes
+  timeout 1m "$SD/$2" $3 > "$SD/.$2.log"
+  rv=$?
+  lines=$(wc -l $SD/.$2.log | awk '{ print $1 }')
+  printf "| $1 | RV:$rv | %5d line(s) :: "$SD/.$2.log" |\n" $lines
+}
+
+testicular "Cloud 9" "cloud9" "$muh" &
+testicular "Cloud 8" "cloud8" "$muh" &
+testicular "CMDTEST" "CMDTEST_bake.rb" &
+
+wait
+echo "All Done, see "'`'"cat $SD/.*.log"'`'
