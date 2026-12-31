@@ -253,10 +253,10 @@ void help (void)
   #define ENVVAR(a) CC(CRV) "envvar" CC(CRVRESET) "(" CC(CBOLD) a CC(CBOLDRESET) ")"
   printfc(CFgBg(CBOLD,CUL) "%s" CC(CULRESET) " " CC(CUL) VERSION CC(CRESET) " " CC(BgMAGENTA) "Flex Edition" CC(BgRESET) " " CC(CBOLD) "per " CC(CUL) PER_DRAFT CC(CRESET) "\n"
           CC(FgGREEN) "> Was he the one who created it, or was it created by his creation?" CC(CRESET) "\n\n"
-          CC(CUL) "bake [-hlnq] [-s <n>] [--] <FILENAME> [ARGS...]" CC(CULRESET) "\n\n"
+          CC(CUL) "bake [-hlnqs] [-s <n>] [--] <FILENAME> [ARGS...]" CC(CULRESET) "\n\n"
           COPTION("-l --list")       "        List available statements, then stop.\n"
           COPTION("-n --dry-run")       "     Print the commands that would be executed, but do not execute them.\n"
-          COPTION("-q --quiet")       "       No Bake-related Output\n"
+          COPTION("-q --quiet")       "       No Bake-related Output.\n"
           COPTION("-s --select <N>")       "  run the "COPTION("<N>") "th statement. " COPTION("-s -1") " refers to the last.\n"
           COPTION("-h --help")       "        A lackluster manpage.\n"
           /*                          \ *^^^^ "  */

@@ -1,0 +1,83 @@
+.TH BAKE "1" "December 2026" "bake 20261231" "User Commands"
+.SH NAME
+.B bake
+\- file embeddable scripts
+.SH SYNOPSIS
+.B bake
+[\-hlnsq] [\-s <N>] [--] <FILENAME> [ARGS...]
+.SH DESCRIPTION
+
+Bake is a simple tool meant to execute embedded shell commands
+within any file. It executes with /bin/sh the command after a
+"\fB@BAKE\fP " to the end of the line (a UNIX newline: '\fB\\n\fP')
+or to the first instance of \fB@STOP\fP on that line. Multiline statements
+may be used with \fB@BAKE+ ... @STOP\fP, the \fB@STOP\fP is mandatory. You
+may select a different shell, which will search the envoriment
+it not fully specified, like \fB@BAKE(im-different-shell)\fP. That
+is to imply, \fB@BAKE\fP is the same as saying \fB@BAKE(/bin/sh)\fP.
+
+This format may be embedded within \fBany file\fP.
+
+It roots the shell execution in the directory of the given file.
+
+Options must always be put before the filename, and short options may be merged together.
+
+.HP
+\-l \-\-list,         List available statements, then stop.
+\-n \-\-dry\-run,     Print the commands that would be executed, but do not execute them.
+\-q \-\-quiet,        No Bake\-related Output.
+\-s \-\-select \<N\>, Run the \<N\>th statement. \-s \-1 refers to the last.
+\-h \-\-help,         A lackluster manpage.
+.PP
+Environment Variables Passed To Shell
+
+These are set based off of the context, and cannot be overridden by the user.
+
+.TP
+.B FILE
+Provides the exact local filename.
+This will be the real filename on disk, from the perspective of the directory where the file lives.
+
+.TP
+.B BARE
+Provides the same as \fBFILE\fP, up to its first dot when there is something either side of it.
+If that reduction cannot be completed, then it is the same as \fBFILE\fP, be warned.
+
+.PP
+Additional Features And Notes
+
+Use NO_COLOR=1 to disable color.
+
+Use BAKE_SELECT=<n> for a default selection. This is most useful
+for a default selection in files that contain multiple statement.
+This is subservient to \fB-s\fP.
+
+Shell execution may be disabled with the \fB-n\fP or \fB--dry-run\fP option.
+
+If NO_COLOR is defined in the environment colors will not be implemented. https://no-color.org/
+
+Bake has an official draft that defines it, and you may view it for the exact capabilities of Bake:
+
+.B <https://github.com/BasedProject/bake/blob/master/bake.RFC.org?plain=1>
+
+The above is best viewed in GNU Emacs.
+
+See
+.B <https://github.com/BasedProject/bake>
+for the overall project.
+
+.SH EXAMPLE
+
+.\" SRC BEGIN (example.c)
+.EX
+// example.c @BAKE cc -o $BARE $FILE "$@"
+#include <stdio.h>
+int main (void) {
+    puts("Hello, world!");
+	return 0;
+}
+.EE
+.SH COPYRIGHT
+.PP
+Copyright 2026 Bake Authors
+SPDX-License-Identifier: GPL-3.0-only

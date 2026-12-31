@@ -5,7 +5,7 @@ Runs file-embedded scripts.
 #+BEGIN_SRC
 @BAKE ./install.sh --help
 @BAKE cat README.org @STOP try ./bake.pl -s 2 README.org
-@BAKE cc -o $BARE $FILE
+@BAKE cc -o $BARE $FILE "$@"
 #+END_SRC
 
 Gentoo: `dev-build/bake` from the [[https://github.com/8e8m/bake][emillionaire]] overlay.
