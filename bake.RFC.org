@@ -54,8 +54,8 @@ clear and consistent UNIX-wise definition.
 
 ****** -h|--help
 
-MUST terminate Bake with 0 immediately after printing a helpful
-message to stdout.
+MUST terminate Bake with 0 after printing a helpful message to
+stdout.
 
 ****** -l|--list
 
@@ -63,8 +63,12 @@ Produces the list of all @BAKE statements in a file. When BAKE_SELECT
 is also provided, Bake MAY produce just only that statement.
 
 MUST output to stdout. MUST NOT execute any Bake statement. This
-SHOULD produce similar output as running Bake on an file with
+MAY produce the same output as running Bake on an file with
 multiple statement with no particular selection.
+
+The exact semantics, and output, of -l, are implementation defined.
+Bake MAY ignore "^Bake: " in this particular case, and where
+it secondarily applies.
 
 ****** -n|--dry-run
 
@@ -87,7 +91,7 @@ are used and MAY be ignored.
 
 See "Selection."
 
-Sets the environment BAKE_SELECT to <n> with priority.
+In-effect, overrides environment BAKE_SELECT to <n> with priority.
 
 MAY allow Bake to completely ignore the real BAKE_SELECT, for
 simplicity.
@@ -171,15 +175,6 @@ path.
 
 This MUST occur sometime before any file parsing is done.
 
-An example of this idea in Bourne Shell:
-
-#+BEGIN_SRC sh
-  p="$(realpath "/path/to/a/file/or/directory")"
-  [ -d "$p" ]        \
-  && echo    -- "$p" \
-  || dirname -- "$p"
-#+END_SRC
-
 Bake MUST first resolve symlinks, a directory produces that same
 directory, a file produces the directory of that file.
 
@@ -245,8 +240,8 @@ In <shell>/<shell args> only:
 
 Error Cases, which MUST cause termination:
 #+BEGIN_SRC
-<unmatched paren>        => @BAKE(...EOL
-<unterminated multiline> => @BAKE...+<multiline text>EOF
+<unmatched paren>        => @BAKE([^)]*EOL
+<unterminated multiline> => @BAKE+<multiline text>EOF
 #+END_SRC
 
 Special Inferences:
@@ -254,6 +249,8 @@ Special Inferences:
 <empty shell> => @BAKE() => @BAKE(/bin/sh)
 <normal bake> => @BAKE   => @BAKE(/bin/sh)
 #+END_SRC
+
+The shell's args must be preserved as-is with relation to quoting.
 
 ***** Example Statements
 
@@ -335,8 +332,8 @@ Justification: Bake MAY run Bake, thus carrying this is counterproductive.
 Bake unquestionably sets the following:
 
 + FILE
-  Provides the filename of the file that was specified on the
-  command line.
+  Provides the filename of the resolved basename after changing
+  directory.
 
 + BARE
   FILE with $1 of s/^([^.]+?)\..+$/$1/ as the result.
