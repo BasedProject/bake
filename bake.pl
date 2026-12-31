@@ -1,6 +1,6 @@
 #!/usr/bin/perl
 # Copyright 2026 Bake Authors
-# SPDX-License-Identifier: Copy me if you can...
+# SPDX-License-Identifier: GPL-3.0-only
 # --- No warranty.
 
 use strict;

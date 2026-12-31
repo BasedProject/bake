@@ -1,36 +1,47 @@
 * Bake Reference Implementation
 
-Runs embedded scripts.
-./install.sh (try --help)
+Runs file-embedded scripts.
 
-Gentoo: dev-build/bake from the [[https://github.com/8e8m/bake][emillionaire]] overlay
+#+BEGIN_SRC
+@BAKE ./install.sh --help
+@BAKE cat README.org @STOP try ./bake.pl -s 2 README.org
+@BAKE cc -o $BARE $FILE
+#+END_SRC
 
-For comprehensive information, read the manpage, bake(1).
-man ./bake.1 also works.
+Gentoo: `dev-build/bake` from the [[https://github.com/8e8m/bake][emillionaire]] overlay.
+
+For comprehensive information, read the manpage, [[man:bake(1)][bake(1)]].
+
+[[man:./bake.1][man ./bake.1]] also works.
 
 Contact: [[mailto:emil@chud.cyou][Emil Williams <emil@chud.cyou>]]
 
 ** Nearest Draft Location
 
-See [[file:bake.RFC.org][./bake.RFC.org]] for the current draft of Standardized Bake.
+See [[file:bake.RFC.org][./bake.RFC.org]] for the current draft of Bake.
 
-** Draft Implementations
-
-None are finished quite just yet...
+** Draft Reference Implementations
 
 |---------+----------+--------|
 | File    | Language | Author |
 |---------+----------+--------|
-| bake.l  | C / Flex | Emil   |
-| bake.pl | Perl     | Anon   |
+| bake.l  | C / Flex | [[https://github.com/8e8m][Emil]]   |
+| bake.pl | Perl     | [[https://github.com/agvxov][Anon]]   |
 |---------+----------+--------|
 
 ** Licensing
 
-All Sources unless otherwise specified are licensed under the
-GPL-3.0-only.  No warranty.  (Copy found in ./GPL-3.0-only)
+Copyright 2026 Anon "agvxov" Anonymous, Emil "8e8m" Williams.
+
+All Sources, unless otherwise specified, are licensed under the [[file:GPL-3.0-only][GPL-3.0-only]].
+
+No warranty.
 
 ** TL;DR
+
+Old repo:
+- <https://github.com/8e8m/bake>
+Contains the unknowing and savagely version.
 
 It's basically:
 #!/usr/bin/env sh

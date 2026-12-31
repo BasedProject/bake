@@ -2,14 +2,16 @@
  * SPDX-License-Identifier: GPL-3.0-only
  * --- No warranty.
  *
+ * Build It With Bake: ./bake.pl -s 1 bake.l
+ *
  * The canonical reference implementation of the Bake Draft RFC.
  * Implements Bake with a single-pass flex scanner.
  *
  * Should compile on the Moon, as long as the Moon has C99 and POSIX.
  * What a desolate Hellscape the Moon is.
  *
+ * @BAKE flex $FILE && cc -o $BARE lex.yy.c "$@" && rm lex.yy.c # @STOP
  * @BAKE flex @FILE && cc -o @SHORT lex.yy.c @ARGS && rm lex.yy.c @STOP # oldbake
- * @BAKE flex $FILE && cc -o $BARE lex.yy.c "$@" && rm lex.yy.c @STOP # nubake
  *
  * - Dr. A. Cloud9 Wuz Hure.
  */

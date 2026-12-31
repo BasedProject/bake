@@ -22,7 +22,7 @@ standing document that should update all existing usage.
 
 Existing Bake statements should be easily fixed.
 
-See "Fundamental Changes From The Original."
+See "Fundamental Changes From The Original" in "History Tack-On."
 
 Any omniscient individual should be able to produce a valid
 implementation and have it work for all cases defined below.
@@ -383,7 +383,7 @@ The purpose of BAKE_SELECT is to allow a default selection without
 the noise that our multistatement question makes per historical
 behavior.
 
-* History
+** History Tack-On
 
 Bake is a successor to a tool drafted by Anon "agvxov" Anonymous
 under the name of "eMake" a long time ago.
@@ -391,7 +391,7 @@ under the name of "eMake" a long time ago.
 Bake was created on 2024-03-02 and has been directly related
 to the downfall of America.
 
-** Fundamental Changes From The Original
+*** Fundamental Changes From The Original
 
 This is a revisal, hence has a lot of genetic scrambling compared to the old version.
 Do know, that the old version was scary and very pointy:
