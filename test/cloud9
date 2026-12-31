@@ -1,0 +1,172 @@
+#!/bin/sh
+# Behaviour tests for bake.l. Written by Claude (Claude Sonnet 5.6).
+# @BAKE sh @FILE @ARGS @STOP # oldbake
+# @BAKE() sh $FILE "$@" @STOP # nubake, -s 2
+#
+# usage: sh tests.sh [path-to-bake]
+
+bake=${1:-./bake}
+case $bake in /*) ;; *) bake=$PWD/$bake ;; esac
+[ -x "$bake" ] || { echo "no bake at '$bake'" >&2; exit 2; }
+name=${bake##*/}
+
+dir=${TMPDIR:-/tmp}/baketest.$$
+mkdir "$dir" || exit 2
+trap 'rm -rf "$dir"' EXIT
+cd "$dir" || exit 2
+unset BAKE_SELECT
+NO_COLOR=1; export NO_COLOR # expected text is uncoloured
+
+passed=0 failed=0
+
+fail () { failed=$((failed + 1)); printf 'FAIL %s\n' "$*"; }
+pass () { passed=$((passed + 1)); }
+
+# one line of the file under test per argument
+file () { printf '%s\n' "$@" > c; }
+
+# status stdout stderr bake-arguments...
+# stderr: '' is anything, '-' is nothing, else a required substring
+t () {
+  want_rc=$1 want_out=$2 want_err=$3; shift 3
+  out=$("$bake" "$@" 2>err); rc=$?
+  err=$(cat err)
+  ok=1
+  [ "$rc" = "$want_rc" ] && [ "$out" = "$want_out" ] || ok=0
+  case $want_err in
+    '') ;;
+    -) [ -z "$err" ] || ok=0 ;;
+    *) case $err in *"$want_err"*) ;; *) ok=0 ;; esac ;;
+  esac
+  if [ $ok = 1 ]; then pass; else
+    fail "bake $* | $(head -n 3 c) | rc=$rc out=$out err=$err"
+  fi
+}
+
+eq () { if [ "$2" = "$3" ]; then pass; else fail "$1: got '$2', want '$3'"; fi; }
+
+leftovers () { ls /tmp/bake-transient.* 2>/dev/null | wc -l; }
+before=$(leftovers)
+
+# statement syntax
+file '@BAKEecho hi';              t 0 hi '' c
+file '@BAKE echo hi @STOP junk';  t 0 hi '' c
+file '@BAKE@STOP';                t 0 '' 'empty' c
+file '@BAKE+@STOP';               t 0 '' 'empty' c
+file '@BAKE';                     t 0 '' 'empty' c
+file '@BAKE+' 'echo a' 'echo b' '@STOP'; t 0 'a
+b' '' c
+file 'nothing here';              t 125 '' 'No Bake statement' c
+
+# shell specification
+file '@BAKE()echo hi';            t 0 hi '' c
+file '@BAKE( )echo hi';           t 0 hi '' c
+file '@BAKE("/bin/sh") echo hi';  t 0 hi '' c
+file '@BAKE( /bin/sh ) echo hi';  t 0 hi '' c
+file '@BAKE(sh -e) false; echo no'; t 1 '' '' c
+printf '#!/bin/sh\nfor a; do printf "[%%s]" "$a"; done; echo\n' > 'my args'
+chmod +x 'my args'
+file '@BAKE("./my args" "a b" c\)d "e\"f" \\ g\n) x'
+out=$("$bake" c p 'q r' 2>/dev/null | sed 's|\[/tmp/bake-transient\.[^]]*\]|[TMP]|')
+eq 'escapes and quotes' "$out" '[a b][c)d][e"f][\][g\n][TMP][p][q r]'
+
+# malformed
+file '@BAKE(sh echo hi';          t 125 '' 'Unmatched' c
+file '@BAKE(a"b") echo hi';       t 125 '' 'Unmatched' c
+file '@BAKE+ echo hi';            t 125 '' "without" c
+file '@BAKE(sh)+ echo hi';        t 125 '' "without" c
+file '@BAKE echo hi' '@BAKE(oops'
+t 125 '' 'Unmatched' -s 2 c
+t 0 hi '' -s 1 c   # reading stops at the selection
+
+# selection
+file '@BAKE echo one' '@BAKE()+' 'echo two' 'exit 3' '@STOP' '@BAKE(sh -e) echo three'
+t 125 '' 'c:6:s=3:' c
+t 0 one '' -s1 c
+t 3 two '' -s 2 c
+t 0 three '' --select=3 c
+t 0 three '' --select 3 c
+t 0 three '' -s -1 c
+t 0 '' 'echo one' -ns1 c
+t 0 '' 'echo one' --dry-run --select 1 c
+t 125 '' 'Invalid selection' -s -2 c
+t 125 '' 'Invalid selection' -s0 c
+t 125 '' 'Invalid selection' -s x c
+t 125 '' 'out of range' -s 4 c
+t 125 '' 'Missing argument' -s
+BAKE_SELECT=1; export BAKE_SELECT
+t 0 one '' c
+t 0 three '' -s 3 c
+BAKE_SELECT=x
+t 125 '' 'Invalid selection' c
+BAKE_SELECT=
+t 125 '' 'c:6:s=3:' c
+unset BAKE_SELECT
+NO_COLOR=1; export NO_COLOR # expected text is uncoloured
+
+# listing
+all="$name: c:1:s=1:  echo one
+$name: c:2:s=2: 
+$name: echo two
+$name: exit 3
+$name: c:6:s=3:  echo three"
+t 0 "$all" - -l c
+t 0 "$all" - --list c
+t 0 "$name: c:1:s=1:  echo one" - -ls1 c
+t 0 "$name: c:6:s=3:  echo three" - -l -s -1 c
+
+# options
+t 125 '' "'-z'" -lz c
+t 125 '' "'--nope'" --nope c
+t 125 '' "'--listx'" --listx c
+t 125 '' 'No filename'
+t 3 two - -qs2 c
+t 125 '' - -q c
+t 125 '' - -qs9 c
+file '@BAKE(nosuchshell) x'
+t 127 '' 'Cannot execute' c
+t 127 '' - -q c
+"$bake" -h >out 2>err; eq '-h status' $? 0
+[ -s out ] && [ ! -s err ] && pass || fail '-h writes to stdout only'
+"$bake" --help >out 2>err; eq '--help status' $? 0
+file '@BAKE echo "$@"'
+t 0 '-l -s 9 -- a b' '' c -l -s 9 -- 'a b'
+t 0 x '' -- c x
+
+# environment
+file '@BAKE echo "$FILE $BARE ${BAKE_SELECT-unset}"'
+BAKE_SELECT=1; export BAKE_SELECT
+t 0 'c c unset' '' c
+unset BAKE_SELECT
+NO_COLOR=1; export NO_COLOR # expected text is uncoloured
+for pair in 'a.b.c a' '.dot .dot' 'dot. dot.' 'plain plain'; do
+  set -- $pair
+  cp c "$1"
+  t 0 "$1 $2 unset" '' "$1"
+done
+
+# files and streams
+t 125 '' 'Could not open' nonexist
+t 125 '' 'is a directory' .
+mkdir sub links
+file '@BAKE echo "$FILE"; ls "$FILE"'
+cp c sub/s.sh
+ln -s ../sub/s.sh links/l.sh
+t 0 's.sh
+s.sh' '' sub/s.sh
+t 0 's.sh
+s.sh' '' links/l.sh
+file '@BAKE echo from-stdin'
+t 0 from-stdin '' - < c
+eq 'pipe' "$(cat c | "$bake" - 2>/dev/null)" from-stdin
+eq 'pipe, last' "$(cat c c | "$bake" -s -1 - 2>/dev/null)" from-stdin
+
+# signals and cleanup
+file '@BAKE kill -TERM $$'
+t 143 '' '' c
+awk 'BEGIN { for (i = 0; i < 20000; ++i) print "@BAKE x" }' > big
+"$bake" -l big 2>/dev/null | head -n 1 >/dev/null
+eq 'temporary files left behind' "$(leftovers)" "$before"
+
+echo "passed $passed failed $failed"
+[ $failed = 0 ]

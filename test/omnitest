@@ -1,0 +1,5 @@
+#!/bin/sh
+set -e
+muh=$1
+./cloud9 "$muh"
+./cloud8 "$muh"
