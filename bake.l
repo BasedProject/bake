@@ -287,8 +287,14 @@ long selection (const char * s)
 { char * end;
   long n = strtol (s, &end, 10);
 
-  if (!(isdigit ((unsigned char) *s) || *s == '-') || *end || !n || n < -1)
+  if (!(isdigit ((unsigned char) *s) || *s == '-' || *s == '+') || *end)
     { errc ("Invalid selection " CFgBg(CUL, CBOLD) "'%s'" CC(CRESET), s); }
+
+  if (n == 0)
+    { errc ("zero index not supported, please try " CFgBg(CUL, CBOLD) "1" CC(CRESET) " instead."); }
+
+  if (n < -1)
+    { errc ("Negative index less than " CFgBg(CUL, CBOLD) "-1" CC(CRESET) " not supported."); }
 
   return n;
 }
