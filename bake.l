@@ -1,12 +1,22 @@
 /* Copyright 2026 Bake Authors
  * SPDX-License-Identifier: GPL-3.0-only
- * @BAKE flex @FILE && cc -o @SHORT lex.yy.c @ARGS && rm lex.yy.c @STOP # oldbake
- * @BAKE() flex $FILE && cc -o $BARE lex.yy.c "$@" && rm lex.yy.c @STOP # nubake
+ * --- No warranty.
  *
- * Dr. Cloud9 Wuz Hure.
+ * The canonical reference implementation of the Bake Draft RFC.
+ * Implements Bake with a single-pass flex scanner.
+ *
+ * Should compile on the Moon, as long as the Moon has C99 and POSIX.
+ * What a desolate Hellscape the Moon is.
+ *
+ * @BAKE flex @FILE && cc -o @SHORT lex.yy.c @ARGS && rm lex.yy.c @STOP # oldbake
+ * @BAKE flex $FILE && cc -o $BARE lex.yy.c "$@" && rm lex.yy.c @STOP # nubake
+ *
+ * - Dr. A. Cloud9 Wuz Hure.
  */
 
 %top{
+#define VERSION   "VERSION " "|2026|12|31|"
+#define PER_DRAFT "DRAFT "   "|2026|12|30|"
 #define _XOPEN_SOURCE 700 /* POSIX.1-2008 with XSI, for realpath */
 }
 
@@ -21,9 +31,6 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-#define VERSION "|2026|12|31|"
-#define PER_DRAFT "|2026|12|30|"
-
 #define bake_error_code 125
 
 #define CC(a)      "\033[" a "m"
@@ -35,6 +42,7 @@
 #define CBOLDRESET "22"
 #define CULRESET   "24"
 #define CRVRESET   "27"
+#define FgBLACK    "30"
 #define FgRED      "31"
 #define FgGREEN    "32"
 #define FgYELLOW   "33"
@@ -42,6 +50,7 @@
 #define FgMAGENTA  "35"
 #define FgCYAN     "36"
 #define FgRESET    "39"
+#define BgBLACK    "40"
 #define BgRED      "41"
 #define BgGREEN    "42"
 #define BgYELLOW   "43"
@@ -51,7 +60,7 @@
 #define BgRESET    "49"
 
 #define GCCLIKE CFgBg(FgRED,CUL) "%s" CC(FgRESET) ":" CC(FgYELLOW) "%d" CC(FgRESET) ":" CC(CULRESET)
-#define PROGNAME CFgBg(BgGREEN,CUL) "%s:" CC(CRESET)
+#define PROGNAME CC(CUL) CFgBg(FgBLACK,BgGREEN) "%s:" CC(CRESET)
 #define COPTION(opt) CFgBg(CUL, FgYELLOW) opt CC(CRESET)
 #define CFILE CC(CBOLD) "'%s'" CC(CBOLDRESET)
 
@@ -238,21 +247,37 @@ void errc (const char * fmt, ...)
 
 void help (void)
 {
-  printfc(CFgBg(CBOLD,CUL) "%s " VERSION CC(CRESET) " " CC(BgMAGENTA) "Flex Edition" CC(BgRESET) " " CFgBg(CUL,CBOLD) "Per Draft " PER_DRAFT CC(CRESET) "\n"
-         CC(FgGREEN) "> Was he the one who created it, or was it created by his creation?" CC(CRESET) "\n\n"
-         CC(CUL) "bake [-hlnq] [-s <n>] [--] <FILENAME> [ARGS...]" CC(CULRESET) "\n\n"
-         COPTION("-l --list")       "        List available statements, then stop.\n"
-         COPTION("-n --dry-run")       "     Print the commands that would be executed, but do not execute them.\n"
-         COPTION("-q --quiet")       "       No Bake-related Output\n"
-         COPTION("-s --select <N>")       "  run the "COPTION("<N>") "th statement. " COPTION("-s -1") " refers to the last.\n"
-         COPTION("-h --help")       "        A lackluster manpage.\n"
-         /*                          \ *^^^^ "  */
-         /*                         _.  @ * .  */
-         /*                       .<****  ."  */
-         /*                       /______"   */
-         "\n"
-         CC(CBOLD) "BAKE_SELECT" CC(CRESET) " is used when " COPTION("-s") " is absent.\n",
-         program);
+  #define BAKE_STATEMENT(a) CC(CUL) CFgBg(FgBLACK,BgGREEN) a CC(CRESET)
+  #define ENVVAR(a) CC(CRV) "envvar" CC(CRVRESET) "(" CC(CBOLD) a CC(CBOLDRESET) ")"
+  printfc(CFgBg(CBOLD,CUL) "%s" CC(CULRESET) " " CC(CUL) VERSION CC(CRESET) " " CC(BgMAGENTA) "Flex Edition" CC(BgRESET) " " CC(CBOLD) "per " CC(CUL) PER_DRAFT CC(CRESET) "\n"
+          CC(FgGREEN) "> Was he the one who created it, or was it created by his creation?" CC(CRESET) "\n\n"
+          CC(CUL) "bake [-hlnq] [-s <n>] [--] <FILENAME> [ARGS...]" CC(CULRESET) "\n\n"
+          COPTION("-l --list")       "        List available statements, then stop.\n"
+          COPTION("-n --dry-run")       "     Print the commands that would be executed, but do not execute them.\n"
+          COPTION("-q --quiet")       "       No Bake-related Output\n"
+          COPTION("-s --select <N>")       "  run the "COPTION("<N>") "th statement. " COPTION("-s -1") " refers to the last.\n"
+          COPTION("-h --help")       "        A lackluster manpage.\n"
+          /*                          \ *^^^^ "  */
+          /*                         _.  @ * .  */
+          /*                       .<****  ."  */
+          /*                       /______"   */
+          "\n"
+          ENVVAR("BAKE_SELECT") " is used when " COPTION("-s") " is absent.\n"
+          "If no default selection is provided, then we to run the first and only Bake statement, otherwise Bake asks.\n"
+          "\n"
+          "Examples:\n"
+          "\t" BAKE_STATEMENT("@""BAKE") " cc $FILE -o $BARE " BAKE_STATEMENT("@""STOP") " anywhere in a file\n\n"
+          "\t" BAKE_STATEMENT("@""BAKE+") "\n"
+          "\t\techo do anything now\n"
+          "\t" BAKE_STATEMENT("@STOP") "\n\n"
+          "\t" BAKE_STATEMENT("@""BAKE(tclsh)") " puts \"And it was...\"\n"
+          "\n"
+          "Internally, Bake always sets these useful environment variables:\n"
+          ENVVAR("FILE") " provides the exact local filename\n"
+          ENVVAR("BARE") " provides the same as FILE, up to its first dot when there is something either side of it.\n"
+          "\n"
+          "See " BAKE_STATEMENT("bake(1)") "\n"
+          ,program);
   exit (0);
 }
 
@@ -272,7 +297,7 @@ long selection (const char * s)
 void show (FILE * out)
 { int c, last = 0;
 
-  fprintfc (out, PROGNAME CC(CBOLD) " " CC(CUL), program);
+  fprintfc (out, PROGNAME " " CC(CUL), program);
 
   if (list_bit)
     { fprintfc (out, GCCLIKE CFgBg(CUL,BgBLUE) "s=%ld" CC(BgRESET) ":" CC(CULRESET) " ", filename, line, statement_count); }
@@ -287,7 +312,7 @@ void show (FILE * out)
     }
 
   if (last != '\n')
-    { putc ('\n', out); }
+  { fprintfc (out, CC(CRESET) "\n"); }
 }
 
 void open_statement (void)
