@@ -31,7 +31,7 @@ See [[file:bake.RFC.org][./bake.RFC.org]] for the current draft of Bake.
 
 ** Licensing
 
-Copyright 2026 Anon "agvxov" Anonymous, Emil "8e8m" Williams.
+Copyright 2024-2027 Anon "agvxov" Anonymous, Emil "8e8m" Williams.
 
 All Sources, unless otherwise specified, are licensed under the [[file:GPL-3.0-only][GPL-3.0-only]].
 
